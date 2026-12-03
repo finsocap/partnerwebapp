@@ -1,0 +1,96 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
+@import "tailwindcss";
+
+:root {
+  --background: #f4f6fa;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --brand-primary: #0f172a;
+  --brand-accent: #2563eb;
+  --brand-emerald: #10b981;
+  --brand-gold: #f59e0b;
+  --brand-rose: #f43f5e;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.apple-glass,
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-3xl {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 34px -10px rgba(17, 24, 39, 0.1),
+    0 4px 12px -2px rgba(17, 24, 39, 0.05),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(17, 24, 39, 0.04);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.apple-glass:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 20px 40px -12px rgba(17, 24, 39, 0.14),
+    0 6px 16px -2px rgba(17, 24, 39, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1px 2px rgba(17, 24, 39, 0.05);
+}
+
+.apple-glass-dark {
+  background: linear-gradient(145deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.85) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 18px 38px -10px rgba(15, 23, 42, 0.35),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.apple-glass-dark:hover {
+  transform: translateY(-2px);
+}
+
+/* Global FinSoCap Enterprise Theme Consistency (Safe Mode) */
+main h1,
+main h2,
+main h3 {
+  color: #0f172a;
+}
+
+main .text-white,
+main .text-white h1,
+main .text-white h2,
+main .text-white h3 {
+  color: #ffffff;
+}
+
+main .bg-blue-600 {
+  background-color: #2563eb;
+  border-radius: 9999px;
+}
+
+main .bg-blue-600:hover {
+  background-color: #1d4ed8;
+}
+
+main .text-emerald-600 {
+  color: #10b981;
+}
+
