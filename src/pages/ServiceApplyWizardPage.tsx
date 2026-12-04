@@ -140,30 +140,8 @@ export default function ServiceApplyWizardPage() {
         setSubmitting(false);
         return;
       }
-      let createdRequestId: number | null = null;
-      if (schema?.formVersionId) {
-        const draftRes = await partnerApi.drafts.create(String(payload.customerId), {
-          serviceId: Number(serviceId),
-          formVersionId: schema.formVersionId,
-          answers: payload.answers,
-          documents: payload.documents,
-        });
-        const draftId = draftRes.data?.draftId ?? draftRes.data?.id;
-        const expectedVersion = draftRes.data?.version ?? draftRes.data?.submissionVersion ?? 0;
-        if (!draftId) {
-          throw new Error("Draft ID not returned from server");
-        }
-        const submitRes = await partnerApi.drafts.submit(
-          String(payload.customerId),
-          draftId,
-          expectedVersion
-        );
-        createdRequestId = submitRes.data?.id || 1;
-      } else {
-        const res = await partnerApi.serviceRequests.create(payload);
-        createdRequestId = res.data?.id || 1;
-      }
-      setCreatedId(createdRequestId);
+      const res = await partnerApi.serviceRequests.create(payload);
+      setCreatedId(res.data?.id || 1);
     } catch (err: any) {
       setError(err?.message || "Failed to submit service request");
     } finally {
