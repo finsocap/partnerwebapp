@@ -16,9 +16,10 @@ import {
   FolderClock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { normalizePartnerStatus } from "../utils/partnerStatus";
 import CommandPalette from "./CommandPalette";
 
-const NAV_ITEMS = [
+const APPROVED_NAV_ITEMS = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard },
   { label: "Services", path: "/services", icon: Briefcase },
   { label: "Requests", path: "/requests", icon: FileText },
@@ -27,8 +28,16 @@ const NAV_ITEMS = [
   { label: "Earnings", path: "/earnings", icon: Wallet },
 ];
 
+const RESTRICTED_NAV_ITEMS = [
+  { label: "Account Status", path: "/status", icon: UserCheck },
+  { label: "Support", path: "/support", icon: Settings },
+  { label: "Profile", path: "/profile", icon: Users },
+];
+
 export default function AppShell({ children }: { children: ReactNode }) {
   const { partner, logout } = useAuth();
+  const status = normalizePartnerStatus(partner);
+  const navItems = status === "APPROVED" ? APPROVED_NAV_ITEMS : RESTRICTED_NAV_ITEMS;
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -71,7 +80,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
           {/* Center: Desktop Pill Nav */}
           <nav className="hidden lg:flex items-center gap-1 apple-glass rounded-full p-1 overflow-x-auto">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active =
                 item.path === "/"
                   ? location.pathname === "/"
@@ -149,7 +158,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <nav className="flex-1 space-y-1 overflow-y-auto">
-              {[...NAV_ITEMS, { label: "Profile & KYC", path: "/profile", icon: UserCheck }].map((item) => {
+              {(status === "APPROVED"
+                ? [...navItems, { label: "Profile & KYC", path: "/profile", icon: UserCheck }]
+                : navItems
+              ).map((item) => {
                 const Icon = item.icon;
                 const active =
                   item.path === "/"

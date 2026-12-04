@@ -16,6 +16,21 @@ export interface PartnerProfile {
   kycStatus?: string;
   status?: string;
   partnerCode?: string;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
+  createdAt?: string;
+  verification?: {
+    accountStatus?: string;
+    kycStatus?: string;
+    isVerified?: boolean | null;
+    verifiedAt?: string | null;
+  };
+  onboarding?: {
+    applicationId?: string | number | null;
+    submittedAt?: string | null;
+    status?: string;
+    query?: string | null;
+  };
 }
 
 export interface PartnerLoginResponse {

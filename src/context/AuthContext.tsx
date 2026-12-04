@@ -7,6 +7,7 @@ interface AuthContextType {
   token: string | null;
   partner: PartnerProfile | null;
   loading: boolean;
+  profileLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
@@ -25,9 +26,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   const [loading, setLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState<boolean>(() => Boolean(getPartnerToken()));
 
   const refreshProfile = async () => {
-    if (!getPartnerToken()) return;
+    if (!getPartnerToken()) {
+      setProfileLoading(false);
+      return;
+    }
+    setProfileLoading(true);
     try {
       const res = await partnerApi.auth.me();
       if (res?.data) {
@@ -36,12 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // handled by apiRequest 401
+    } finally {
+      setProfileLoading(false);
     }
   };
 
   useEffect(() => {
-    if (token && !partner) {
+    if (token) {
       refreshProfile();
+    } else {
+      setProfileLoading(false);
     }
   }, [token]);
 
@@ -68,10 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearPartnerSession();
     setToken(null);
     setPartner(null);
+    setProfileLoading(false);
   };
 
   return (
-    <AuthContext.Provider value={{ token, partner, loading, login, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ token, partner, loading, profileLoading, login, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
@@ -82,4 +93,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-

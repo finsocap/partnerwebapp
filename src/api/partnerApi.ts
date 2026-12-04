@@ -46,6 +46,24 @@ export const partnerApi = {
         body: JSON.stringify(payload),
       }),
   },
+  drafts: {
+    create: (customerId: number | string, payload: Record<string, unknown>) =>
+      apiRequest<{ draftId?: number; id?: number; version?: number; submissionVersion?: number }>(
+        `/partners/customers/${customerId}/service-request-drafts`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      ),
+    submit: (customerId: number | string, draftId: number | string, expectedVersion: number) =>
+      apiRequest<{ id?: number; requestCode?: string }>(
+        `/partners/customers/${customerId}/service-request-drafts/${draftId}/submit`,
+        {
+          method: "POST",
+          body: JSON.stringify({ expectedVersion }),
+        }
+      ),
+  },
   uploads: {
     upload: (
       customerId: number | string,

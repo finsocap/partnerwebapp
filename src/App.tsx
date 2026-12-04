@@ -1,6 +1,10 @@
 import { ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import {
+  isRouteAllowedForStatus,
+  normalizePartnerStatus,
+} from "./utils/partnerStatus";
 import AppShell from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -18,10 +22,27 @@ import PayoutsPage from "./pages/PayoutsPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import SupportPage from "./pages/SupportPage";
 import ProfilePage from "./pages/ProfilePage";
+import PartnerStatusPage from "./pages/PartnerStatusPage";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { token } = useAuth();
+  const { token, partner, profileLoading } = useAuth();
+  const location = useLocation();
+
   if (!token) return <Navigate to="/login" replace />;
+
+  if (profileLoading && !partner) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fe] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-[#2563eb] border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  const status = normalizePartnerStatus(partner);
+  if (!isRouteAllowedForStatus(location.pathname, status)) {
+    return <Navigate to="/status" replace />;
+  }
+
   return <AppShell>{children}</AppShell>;
 }
 
@@ -46,6 +67,7 @@ export default function App() {
           <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
           <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/status" element={<ProtectedRoute><PartnerStatusPage /></ProtectedRoute>} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
