@@ -139,12 +139,6 @@ export default function ServiceApplyWizardPage() {
       }
       const payload: Record<string, unknown> = {
         serviceId: Number(serviceId),
-        formVersionId: schema?.formVersionId || 1,
-        answers: {
-          ...answers,
-          ...(resolvedBusinessName ? { businessName: resolvedBusinessName } : {}),
-        },
-        documents: uploads.map((u) => ({ fieldKey: u.fieldKey, uploadId: u.uploadId })),
         ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
       };
       const res = await partnerApi.serviceRequests.create(resolvedCustomerId, payload);
