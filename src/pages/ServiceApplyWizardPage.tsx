@@ -113,18 +113,9 @@ export default function ServiceApplyWizardPage() {
     try {
       const selectedCust = customers.find((c) => c.id === Number(selectedCustomerId));
       const resolvedBusinessName = String(answers.businessName || selectedCust?.businessName || "").trim();
-      const payload: Record<string, unknown> = {
-        serviceId: Number(serviceId),
-        formVersionId: schema?.formVersionId,
-        ...(resolvedBusinessName ? { businessName: resolvedBusinessName } : {}),
-        answers: {
-          ...answers,
-          ...(resolvedBusinessName ? { businessName: resolvedBusinessName } : {}),
-        },
-        documents: uploads.map((u) => ({ fieldKey: u.fieldKey, uploadId: u.uploadId })),
-      };
+      let resolvedCustomerId: number | null = null;
       if (customerMode === "existing" && selectedCustomerId) {
-        payload.customerId = Number(selectedCustomerId);
+        resolvedCustomerId = Number(selectedCustomerId);
       } else if (customerMode === "new" && answers.applicantName && answers.phone) {
         try {
           const custRes = await partnerApi.customers.create({
@@ -134,19 +125,29 @@ export default function ServiceApplyWizardPage() {
             businessName: answers.businessName ? String(answers.businessName) : undefined,
           });
           if (custRes.data?.id) {
-            payload.customerId = custRes.data.id;
+            resolvedCustomerId = custRes.data.id;
           }
         } catch {
           const existing = customers.find((c) => c.phone === String(answers.phone));
-          if (existing?.id) payload.customerId = existing.id;
+          if (existing?.id) resolvedCustomerId = existing.id;
         }
       }
-      if (!payload.customerId) {
+      if (!resolvedCustomerId) {
         setError("Please select an existing customer or enter valid Applicant Name & Phone.");
         setSubmitting(false);
         return;
       }
-      const res = await partnerApi.serviceRequests.create(payload);
+      const payload: Record<string, unknown> = {
+        serviceId: Number(serviceId),
+        formVersionId: schema?.formVersionId || 1,
+        answers: {
+          ...answers,
+          ...(resolvedBusinessName ? { businessName: resolvedBusinessName } : {}),
+        },
+        documents: uploads.map((u) => ({ fieldKey: u.fieldKey, uploadId: u.uploadId })),
+        ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+      };
+      const res = await partnerApi.serviceRequests.create(resolvedCustomerId, payload);
       setCreatedRequestCode((res.data as any)?.requestCode || null);
       setCreatedId(res.data?.id || 1);
     } catch (err: any) {

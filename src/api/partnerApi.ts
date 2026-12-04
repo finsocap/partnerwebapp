@@ -109,9 +109,9 @@ export const partnerApi = {
     list: () => apiRequest<ServiceRequestItem[]>("/partners/service-requests"),
     getById: (requestId: number | string) =>
       apiRequest<ServiceRequestItem>(`/partners/service-requests/${requestId}`),
-    create: (payload: Record<string, unknown>) =>
-      apiRequest<{ id: number; taskId?: number }>(
-        `/partners/customers/${payload.customerId}/service-requests`,
+    create: (customerId: number | string, payload: Record<string, unknown>) =>
+      apiRequest<{ id: number; taskId?: number; requestCode?: string }>(
+        `/partners/customers/${customerId}/service-requests`,
         {
           method: "POST",
           body: JSON.stringify(payload),
