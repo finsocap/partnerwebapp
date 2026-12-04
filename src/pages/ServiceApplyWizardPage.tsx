@@ -146,42 +146,9 @@ export default function ServiceApplyWizardPage() {
         setSubmitting(false);
         return;
       }
-      if (schema?.formVersionId) {
-        const draftPayload = {
-          serviceId: Number(serviceId),
-          formVersionId: schema.formVersionId,
-          answers: payload.answers,
-          documents: payload.documents,
-          ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-        };
-        let activeDraftId = draftId;
-        let activeVersion = draftVersion;
-        if (activeDraftId) {
-          const upd = await partnerApi.drafts.update(String(payload.customerId), activeDraftId, {
-            ...draftPayload,
-            expectedVersion: activeVersion,
-          });
-          activeVersion = upd.data?.version ?? upd.data?.submissionVersion ?? activeVersion;
-          setDraftVersion(activeVersion);
-        } else {
-          const cr = await partnerApi.drafts.create(String(payload.customerId), draftPayload);
-          activeDraftId = cr.data?.draftId ?? cr.data?.id ?? null;
-          activeVersion = cr.data?.version ?? cr.data?.submissionVersion ?? 0;
-          if (!activeDraftId) throw new Error("Draft ID not returned from server");
-          setDraftId(activeDraftId);
-          setDraftVersion(activeVersion);
-        }
-        const sub = await partnerApi.drafts.submit(
-          String(payload.customerId),
-          activeDraftId,
-          activeVersion
-        );
-        setCreatedRequestCode(sub.data?.requestCode || null);
-        setCreatedId(sub.data?.id || 1);
-      } else {
-        const res = await partnerApi.serviceRequests.create(payload);
-        setCreatedId(res.data?.id || 1);
-      }
+      const res = await partnerApi.serviceRequests.create(payload);
+      setCreatedRequestCode((res.data as any)?.requestCode || null);
+      setCreatedId(res.data?.id || 1);
     } catch (err: any) {
       setError(err?.message || "Failed to submit service request");
     } finally {
