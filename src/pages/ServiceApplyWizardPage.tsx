@@ -14,10 +14,16 @@ export default function ServiceApplyWizardPage() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | "">("");
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [uploads, setUploads] = useState<Array<{ fieldKey: string; uploadId: number; fileName: string }>>([]);
+  const [instructions, setInstructions] = useState("");
+  const [draftId, setDraftId] = useState<number | null>(null);
+  const [draftVersion, setDraftVersion] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSavedMsg, setDraftSavedMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [createdId, setCreatedId] = useState<number | null>(null);
+  const [createdRequestCode, setCreatedRequestCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (!serviceId) return;
@@ -140,8 +146,42 @@ export default function ServiceApplyWizardPage() {
         setSubmitting(false);
         return;
       }
-      const res = await partnerApi.serviceRequests.create(payload);
-      setCreatedId(res.data?.id || 1);
+      if (schema?.formVersionId) {
+        const draftPayload = {
+          serviceId: Number(serviceId),
+          formVersionId: schema.formVersionId,
+          answers: payload.answers,
+          documents: payload.documents,
+          ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+        };
+        let activeDraftId = draftId;
+        let activeVersion = draftVersion;
+        if (activeDraftId) {
+          const upd = await partnerApi.drafts.update(String(payload.customerId), activeDraftId, {
+            ...draftPayload,
+            expectedVersion: activeVersion,
+          });
+          activeVersion = upd.data?.version ?? upd.data?.submissionVersion ?? activeVersion;
+          setDraftVersion(activeVersion);
+        } else {
+          const cr = await partnerApi.drafts.create(String(payload.customerId), draftPayload);
+          activeDraftId = cr.data?.draftId ?? cr.data?.id ?? null;
+          activeVersion = cr.data?.version ?? cr.data?.submissionVersion ?? 0;
+          if (!activeDraftId) throw new Error("Draft ID not returned from server");
+          setDraftId(activeDraftId);
+          setDraftVersion(activeVersion);
+        }
+        const sub = await partnerApi.drafts.submit(
+          String(payload.customerId),
+          activeDraftId,
+          activeVersion
+        );
+        setCreatedRequestCode(sub.data?.requestCode || null);
+        setCreatedId(sub.data?.id || 1);
+      } else {
+        const res = await partnerApi.serviceRequests.create(payload);
+        setCreatedId(res.data?.id || 1);
+      }
     } catch (err: any) {
       setError(err?.message || "Failed to submit service request");
     } finally {
@@ -158,7 +198,9 @@ export default function ServiceApplyWizardPage() {
       <div className="bg-white rounded-3xl border border-slate-200 p-10 max-w-xl mx-auto text-center space-y-4">
         <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
         <h2 className="text-2xl font-black text-slate-900">Service Request Submitted!</h2>
-        <p className="text-xs text-slate-500">Request #{createdId} has been created and assigned to our operations team.</p>
+        <p className="text-xs text-slate-500">
+          Request {createdRequestCode ? `${createdRequestCode} (#${createdId})` : `#${createdId}`} has been created and assigned to our operations team.
+        </p>
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
             type="button"
@@ -381,14 +423,85 @@ export default function ServiceApplyWizardPage() {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>{submitting ? "Submitting..." : "Submit Service Request"}</span>
-        </button>
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-bold text-slate-600">
+            Instructions / Notes for Operations (Optional)
+          </label>
+          <textarea
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            rows={2}
+            placeholder="Any special instructions for this application..."
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          />
+        </div>
+
+        {draftSavedMsg && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-700 font-medium">
+            {draftSavedMsg}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          {schema?.formVersionId && (
+            <button
+              type="button"
+              disabled={savingDraft || submitting}
+              onClick={async () => {
+                setError("");
+                setDraftSavedMsg("");
+                const cid =
+                  customerMode === "existing"
+                    ? Number(selectedCustomerId)
+                    : customers.find((c) => c.phone === String(answers.phone))?.id;
+                if (!cid) {
+                  setError("Please select an existing customer (or enter a saved customer's phone) before saving a draft.");
+                  return;
+                }
+                setSavingDraft(true);
+                try {
+                  const draftPayload = {
+                    serviceId: Number(serviceId),
+                    formVersionId: schema.formVersionId,
+                    answers,
+                    documents: uploads.map((u) => ({ fieldKey: u.fieldKey, uploadId: u.uploadId })),
+                    ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+                  };
+                  if (draftId) {
+                    const upd = await partnerApi.drafts.update(cid, draftId, {
+                      ...draftPayload,
+                      expectedVersion: draftVersion,
+                    });
+                    setDraftVersion(upd.data?.version ?? upd.data?.submissionVersion ?? draftVersion);
+                  } else {
+                    const cr = await partnerApi.drafts.create(cid, draftPayload);
+                    const newId = cr.data?.draftId ?? cr.data?.id ?? null;
+                    setDraftId(newId);
+                    setDraftVersion(cr.data?.version ?? cr.data?.submissionVersion ?? 0);
+                  }
+                  setDraftSavedMsg("Draft saved successfully.");
+                } catch (err: any) {
+                  setError(err?.message || "Failed to save draft");
+                } finally {
+                  setSavingDraft(false);
+                }
+              }}
+              className="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {savingDraft && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{savingDraft ? "Saving..." : draftId ? "Update Draft" : "Save as Draft"}</span>
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || savingDraft}
+            className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{submitting ? "Submitting..." : "Submit Service Request"}</span>
+          </button>
+        </div>
       </form>
 
       {/* Fee Summary (Bottom Aligned with Form) */}

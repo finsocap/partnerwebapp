@@ -47,11 +47,23 @@ export const partnerApi = {
       }),
   },
   drafts: {
+    list: (customerId: number | string) =>
+      apiRequest<any[]>(`/partners/customers/${customerId}/service-request-drafts`),
+    get: (customerId: number | string, draftId: number | string) =>
+      apiRequest<any>(`/partners/customers/${customerId}/service-request-drafts/${draftId}`),
     create: (customerId: number | string, payload: Record<string, unknown>) =>
       apiRequest<{ draftId?: number; id?: number; version?: number; submissionVersion?: number }>(
         `/partners/customers/${customerId}/service-request-drafts`,
         {
           method: "POST",
+          body: JSON.stringify(payload),
+        }
+      ),
+    update: (customerId: number | string, draftId: number | string, payload: Record<string, unknown>) =>
+      apiRequest<{ draftId?: number; id?: number; version?: number; submissionVersion?: number }>(
+        `/partners/customers/${customerId}/service-request-drafts/${draftId}`,
+        {
+          method: "PUT",
           body: JSON.stringify(payload),
         }
       ),
@@ -63,6 +75,10 @@ export const partnerApi = {
           body: JSON.stringify({ expectedVersion }),
         }
       ),
+    delete: (customerId: number | string, draftId: number | string) =>
+      apiRequest<null>(`/partners/customers/${customerId}/service-request-drafts/${draftId}`, {
+        method: "DELETE",
+      }),
   },
   uploads: {
     upload: (
