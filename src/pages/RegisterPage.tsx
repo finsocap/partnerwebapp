@@ -191,6 +191,7 @@ export default function RegisterPage() {
           />
         </div>
 
+        {/* Document uploads hidden for now
         <div className="grid sm:grid-cols-3 gap-3 text-xs">
           {[
             { label: "PAN Doc", file: panDoc, setter: setPanDoc },
@@ -213,6 +214,7 @@ export default function RegisterPage() {
             </label>
           ))}
         </div>
+        */}
 
         <button
           type="submit"
