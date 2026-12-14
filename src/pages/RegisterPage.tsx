@@ -168,27 +168,19 @@ export default function RegisterPage() {
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
             />
           )}
-          {cities.length > 0 ? (
-            <select
-              required
-              value={form.city}
-              onChange={(e) => setForm({ ...form, city: e.target.value })}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
-            >
-              <option value="">Select City *</option>
-              {cities.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          ) : (
-            <input
-              required
-              placeholder="City *"
-              value={form.city}
-              onChange={(e) => setForm({ ...form, city: e.target.value })}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
-            />
-          )}
+          <input
+            required
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            pattern="[0-9]{6}"
+            placeholder="Pincode *"
+            value={form.city}
+            onChange={(e) =>
+              setForm({ ...form, city: e.target.value.replace(/\D/g, "").slice(0, 6) })
+            }
+            className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
+          />
           <input
             required
             type="password"

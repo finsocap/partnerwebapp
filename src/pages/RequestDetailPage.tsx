@@ -247,9 +247,41 @@ export default function RequestDetailPage() {
             <div className="bg-white rounded-[22px] p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
-                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-extrabold border ${getStatusBadgeClass(req?.status)}`}>
-                    {req?.status || "LOADING"}
-                  </span>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-extrabold border ${getStatusBadgeClass(req?.status)}`}>
+                      {req?.status || "LOADING"}
+                    </span>
+                    {(() => {
+                      const rawReq = req as any;
+                      const historyList = Array.isArray(rawReq?.history) ? rawReq.history : [];
+                      const latestHistoryNote =
+                        [...historyList].reverse().find((h: any) => typeof h?.note === "string" && h.note.trim())?.note || null;
+                      const statusNote =
+                        rawReq?.rejectionReason ||
+                        rawReq?.queryMessage ||
+                        latestHistoryNote ||
+                        rawReq?.remarks ||
+                        rawReq?.notes ||
+                        rawReq?.adminNote ||
+                        rawReq?.specialistNote;
+                      if (!statusNote) return null;
+                      const isRejected = String(req?.status || "").toUpperCase() === "REJECTED";
+                      return (
+                        <span
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                            isRejected
+                              ? "bg-red-50 border-red-200 text-red-700"
+                              : "bg-slate-50 border-slate-200 text-slate-600"
+                          }`}
+                        >
+                          <span className="opacity-70 mr-1">
+                            {isRejected ? "Rejection Reason (Admin/Specialist):" : "Status Note (Admin/Specialist):"}
+                          </span>
+                          {String(statusNote)}
+                        </span>
+                      );
+                    })()}
+                  </div>
                   <p className="text-xs text-slate-400 mt-2">Submitted • {formatDate(req?.createdAt)}</p>
                   <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1">{req?.serviceName || "Service Request"}</h2>
                 </div>
@@ -378,7 +410,11 @@ export default function RequestDetailPage() {
                       {releasedDocs.length} Files
                     </span>
                   </div>
-                  {releasedDocs.length === 0 ? (
+                  {!req?.documentsUnlocked || releasedDocsMsg ? (
+                    <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-xl py-4 px-3 text-center font-semibold">
+                      {releasedDocsMsg || "Documents are locked until admin approves payment."}
+                    </p>
+                  ) : releasedDocs.length === 0 ? (
                     <p className="text-xs text-slate-500 py-4 text-center font-medium">
                       {releasedDocsMsg || "No released certificates or documents yet."}
                     </p>
@@ -516,10 +552,17 @@ export default function RequestDetailPage() {
             <div className="py-2.5 px-4 rounded-full bg-[#10b981]/15 text-[#0f766e] text-xs font-bold text-center">
               ✓ Payment Settled
             </div>
-          ) : isCompleted ? (
-            <Link to={`/payments/${requestId}`} className="block text-center py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
+          ) : isCompleted && ((req as any)?.paymentRequestId || (req as any)?.paymentId) ? (
+            <Link
+              to={`/payments/${(req as any)?.paymentRequestId || (req as any)?.paymentId}`}
+              className="block text-center py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
+            >
               Open Payment &amp; QR
             </Link>
+          ) : isCompleted ? (
+            <div className="py-2.5 px-4 rounded-full bg-slate-100 text-slate-500 text-xs font-bold text-center">
+              Awaiting Payment Request from Admin
+            </div>
           ) : (
             <div className="py-2.5 px-4 rounded-full bg-slate-100 text-slate-500 text-xs font-bold text-center">
               Awaiting Task Completion
@@ -528,20 +571,21 @@ export default function RequestDetailPage() {
         </div>
 
         {/* Specialist Chatbox */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden flex-1 flex flex-col shadow-xs">
+        <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden flex flex-col shadow-xs">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-white">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[#0f172a] font-black text-[11px]">
                 FS
               </div>
               <span className="text-xs font-black text-slate-900">FinSoCap Specialist</span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Online
               </span>
             </div>
           </div>
 
-          <div className="p-4 bg-white flex-1 min-h-0 max-h-[360px] overflow-y-auto space-y-3">
+          <div className="p-4 bg-white h-[240px] overflow-y-auto space-y-3">
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4">
                 <p className="text-xs font-semibold text-slate-400">
@@ -692,7 +736,7 @@ export default function RequestDetailPage() {
             </div>
           )}
 
-          <form onSubmit={handleSendChat} className="m-3 p-3 rounded-2xl bg-[#f4f4f5] space-y-2.5">
+          <form onSubmit={handleSendChat} className="m-3 p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
             <input
               type="text"
               value={chatText}
