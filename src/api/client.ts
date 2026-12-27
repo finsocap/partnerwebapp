@@ -3,7 +3,7 @@ import { ApiResponse } from "../types/partner";
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://finsocap.cloud/api").replace(/\/+$/, "");
 
 export function getPartnerToken(): string | null {
-  return localStorage.getItem("finsocap_partner_token");
+  return typeof window==="undefined"?null:localStorage.getItem("finsocap_partner_token");
 }
 
 export function setPartnerToken(token: string) {

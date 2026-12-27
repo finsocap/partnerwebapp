@@ -1,6 +1,44 @@
 {
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "buildCommand": "npm run build",
+  "outputDirectory": "build/client",
+  "routes": [
+    {
+      "src": "/login$",
+      "dest": "/login.html"
+    },
+    {
+      "src": "/register$",
+      "dest": "/register.html"
+    },
+    {
+      "src": "/[Ll][Oo][Gg][Ii][Nn](?:/|\\.html)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/login"
+      }
+    },
+    {
+      "src": "/[Rr][Ee][Gg][Ii][Ss][Tt][Ee][Rr](?:/|\\.html)?$",
+      "status": 301,
+      "headers": {
+        "Location": "/register"
+      }
+    },
+    {
+      "src": "/(index.html|services(/[^/]+/apply)?|customers(/[^/]+)?|drafts|requests(/[^/]+)?|payments/[^/]+|earnings|payouts|notifications|support|profile|status)?/?$",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "private, no-store"
+      },
+      "dest": "/index.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "status": 404,
+      "dest": "/404.html"
+    }
   ]
 }
-

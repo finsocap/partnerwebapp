@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "build": "tsc --noEmit && vite build --outDir build/client && vite build --ssr src/public.tsx --outDir build/server && node prerender.mjs",
+    "preview": "vite preview --outDir build/client"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
@@ -24,4 +24,3 @@
     "vite": "^6.2.0"
   }
 }
-

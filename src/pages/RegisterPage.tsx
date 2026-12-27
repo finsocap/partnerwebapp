@@ -29,7 +29,11 @@ export default function RegisterPage() {
       .then((j) => {
         const raw = j?.data;
         const list = Array.isArray(raw) ? raw : raw?.items || raw?.states || raw?.data || [];
-        setStates(list.map((s: any) => (typeof s === "string" ? s : s.name || s.label || s.stateName || "")).filter(Boolean));
+        setStates(
+          list
+            .map((s: any) => (typeof s === "string" ? s : s.name || s.label || s.stateName || ""))
+            .filter(Boolean),
+        );
       })
       .catch(() => {});
   }, []);
@@ -43,7 +47,9 @@ export default function RegisterPage() {
       .then((r) => r.json())
       .then((j) => {
         const list = Array.isArray(j?.data) ? j.data : [];
-        setCities(list.map((c: any) => (typeof c === "string" ? c : c.name || c.label || "")).filter(Boolean));
+        setCities(
+          list.map((c: any) => (typeof c === "string" ? c : c.name || c.label || "")).filter(Boolean),
+        );
       })
       .catch(() => {});
   }, [form.state]);
@@ -54,10 +60,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       const fd = new FormData();
-      fd.append(
-        "data",
-        new Blob([JSON.stringify(form)], { type: "application/json" })
-      );
+      fd.append("data", new Blob([JSON.stringify(form)], { type: "application/json" }));
       if (panDoc) fd.append("panDoc", panDoc);
       if (adhaarDoc) fd.append("adhaarDoc", adhaarDoc);
       if (shopDoc) fd.append("shopDoc", shopDoc);
@@ -71,6 +74,9 @@ export default function RegisterPage() {
         throw new Error(json?.message || "Registration failed");
       }
       setSuccess(true);
+      const w = window as Window & { finsocapAnalyticsConsent?: boolean; dataLayer?: unknown[] };
+      if (w.finsocapAnalyticsConsent === true && location.hostname === "partners.finsocap.com")
+        (w.dataLayer ??= []).push({ event: "partner_registration_success" });
     } catch (err: any) {
       setError(err?.message || "Failed to register partner");
     } finally {
@@ -101,31 +107,50 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-[#f4f7fe] flex items-center justify-center p-4 py-10">
       <form
+        method="post"
         onSubmit={handleSubmit}
         className="max-w-xl w-full bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 space-y-5 shadow-sm"
       >
         <div className="text-center space-y-1">
-          <img src="/images/Finsocap_logo.png" alt="FinSoCap" className="h-8 mx-auto object-contain" />
-          <h1 className="text-2xl font-black text-slate-900 pt-2">Partner Enrollment</h1>
-          <p className="text-xs text-slate-500">Register your business &amp; upload KYC documents</p>
+          <img
+            src="/images/Finsocap_logo.png"
+            width="2160"
+            height="546"
+            srcSet="/images/finsocap-180.webp 180w, /images/finsocap-360.webp 360w"
+            sizes="135px"
+            alt="Finsocap"
+            className="h-8 mx-auto object-contain"
+          />
+          <h1 className="text-2xl font-black text-slate-900 pt-2">Become a Finsocap Partner</h1>
+          <p className="text-xs text-slate-500">
+            Register your business to offer tax, registration and compliance services.
+          </p>
         </div>
 
-        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{error}</div>}
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+            {error}
+          </div>
+        )}
 
         <div className="grid sm:grid-cols-2 gap-3.5 text-xs">
           <input
             required
+            aria-label="Full Name *"
             placeholder="Full Name *"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
           />
           <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
-            <span className="px-3 py-2.5 font-bold text-slate-600 bg-slate-100 border-r border-slate-200">+91</span>
+            <span className="px-3 py-2.5 font-bold text-slate-600 bg-slate-100 border-r border-slate-200">
+              +91
+            </span>
             <input
               required
               type="tel"
               maxLength={10}
+              aria-label="Phone *"
               placeholder="Phone *"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
@@ -135,6 +160,7 @@ export default function RegisterPage() {
           <input
             required
             type="email"
+            aria-label="Email Address *"
             placeholder="Email Address *"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -142,6 +168,7 @@ export default function RegisterPage() {
           />
           <input
             required
+            aria-label="Shop / Business Name *"
             placeholder="Shop / Business Name *"
             value={form.shopName}
             onChange={(e) => setForm({ ...form, shopName: e.target.value })}
@@ -149,6 +176,7 @@ export default function RegisterPage() {
           />
           {states.length > 0 ? (
             <select
+              aria-label="State"
               required
               value={form.state}
               onChange={(e) => setForm({ ...form, state: e.target.value, city: "" })}
@@ -156,12 +184,15 @@ export default function RegisterPage() {
             >
               <option value="">Select State *</option>
               {states.map((st) => (
-                <option key={st} value={st}>{st}</option>
+                <option key={st} value={st}>
+                  {st}
+                </option>
               ))}
             </select>
           ) : (
             <input
               required
+              aria-label="State *"
               placeholder="State *"
               value={form.state}
               onChange={(e) => setForm({ ...form, state: e.target.value })}
@@ -174,16 +205,16 @@ export default function RegisterPage() {
             inputMode="numeric"
             maxLength={6}
             pattern="[0-9]{6}"
+            aria-label="Pincode *"
             placeholder="Pincode *"
             value={form.city}
-            onChange={(e) =>
-              setForm({ ...form, city: e.target.value.replace(/\D/g, "").slice(0, 6) })
-            }
+            onChange={(e) => setForm({ ...form, city: e.target.value.replace(/\D/g, "").slice(0, 6) })}
             className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50"
           />
           <input
             required
             type="password"
+            aria-label="Create Password *"
             placeholder="Create Password *"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -231,8 +262,13 @@ export default function RegisterPage() {
             Sign in
           </Link>
         </p>
+        <noscript>Enable JavaScript to continue.</noscript>
+        <p className="text-xs text-center text-blue-700">
+          <a href="https://www.finsocap.com/">Finsocap</a> ·{" "}
+          <a href="https://www.finsocap.com/privacy-policy">Privacy policy</a> ·{" "}
+          <a href="https://www.finsocap.com/contact">Support</a>
+        </p>
       </form>
     </div>
   );
 }
-
